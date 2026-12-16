@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.springframework.http.MediaType;
 
 import org.junit.jupiter.api.Test;
@@ -12,13 +14,28 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import com.udyamsetu.repository.BusinessCategoryRepository;
+import com.udyamsetu.repository.UserRepository;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "udyam.seed-on-startup=true",
+        "udyam.demo-user-seed-on-startup=false"
+})
 @AutoConfigureMockMvc
 class HealthAndContextTest {
 
     @Autowired
     private MockMvc mockMvc;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private BusinessCategoryRepository categoryRepository;
+
+    @Test
+    void productionStyleSeedKeepsCatalogButNotDemoAccount() {
+        assertTrue(categoryRepository.count() > 0);
+        assertFalse(userRepository.existsByEmail("demo@udyamsetu.in"));
+    }
 
     @Test
     void rootAndHealthEndpointsWork() throws Exception {

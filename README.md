@@ -144,7 +144,7 @@ Start the Java backend on port 8001 with an isolated in-memory database:
 ```powershell
 Set-Location backend-java
 $maven="C:\Program Files\NetBeans-21\netbeans\java\maven\bin\mvn.cmd"
-& $maven spring-boot:run '-Dspring-boot.run.arguments=--server.port=8001 --spring.datasource.url=jdbc:h2:mem:udyam_setu;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;NON_KEYWORDS=VALUE;DB_CLOSE_DELAY=-1 --spring.datasource.username=sa --spring.datasource.password= --spring.datasource.driver-class-name=org.h2.Driver --spring.jpa.hibernate.ddl-auto=validate --spring.flyway.enabled=true --udyam.seed-on-startup=true --udyam.secret-key=local-development-only-secret-key-at-least-32-bytes --udyam.cookie-secure=false'
+& $maven spring-boot:run '-Dspring-boot.run.arguments=--server.port=8001 --spring.datasource.url=jdbc:h2:mem:udyam_setu;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;NON_KEYWORDS=VALUE;DB_CLOSE_DELAY=-1 --spring.datasource.username=sa --spring.datasource.password= --spring.datasource.driver-class-name=org.h2.Driver --spring.jpa.hibernate.ddl-auto=validate --spring.flyway.enabled=true --udyam.seed-on-startup=true --udyam.demo-user-seed-on-startup=true --udyam.secret-key=local-development-only-secret-key-at-least-32-bytes --udyam.cookie-secure=false'
 ```
 
 Open `http://127.0.0.1:3001/frontend.html.html`.
@@ -153,15 +153,13 @@ The Java API base is `http://127.0.0.1:8001/api/v1`. Swagger is available at `ht
 
 ## GitHub and Vercel frontend deployment
 
-The repository includes `vercel.mjs` and a static build for the existing HTML/CSS/JavaScript frontend. The frontend is deployed on Vercel; the Spring Boot API and MySQL database must be deployed separately to a Java-capable host. Vercel's Container Runtime is an optional beta, but the root `Dockerfile` currently builds the original Python service, not `backend-java`.
+The root `vercel.json` defines one Vercel multi-service project: `app` builds the existing static HTML/CSS/JavaScript frontend, and `backend` builds the Java Spring Boot API from `backend-java/Dockerfile`. The `/api/v1/*` route goes to Java; other paths go to the frontend. The original Python FastAPI backend remains in `backend/` but is not selected for this deployment. The root `Dockerfile` still belongs to that legacy Python backend and is deliberately not used by the Vercel services.
 
-1. Import this GitHub repository into Vercel and set the project root to the repository root.
-2. Add `BACKEND_API_URL` as a Vercel environment variable for Production and Preview. Set it to the deployed Java API's HTTPS origin only (for example, `https://api.example.com`); do not include `/api/v1`.
-3. Deploy. The build runs `npm run build:vercel`, publishes `dist`, and proxies same-origin `/api/v1/*` requests to the configured Java API. The frontend source and UI are not changed by this build.
-4. On the Java host, set `CORS_ORIGINS` to the exact Vercel/custom-domain frontend origins, and `ALLOWED_HOSTS` to the Java API hostnames. Keep credentials, database passwords, signing keys, and Gemini keys in the hosting provider's secret manager.
-5. Configure a persistent MySQL database, migrations, production secrets, and HTTPS before enabling real users. Set `UDYAM_SEED_ON_STARTUP=false` in production; the documented demo login is public and must not be used as a production account.
+Import `pawanchoudhary241418-hub/minorjava` as a **Services** project with the repository root (`.`) selected. Vercel should detect the two configured services, `app` and `backend`; do not import `backend/` as a FastAPI project or select the root Container preset. The frontend build runs `npm run build:vercel` and publishes `dist`; the Java service uses the Vercel Container Runtime (currently beta) and listens on Vercel's `PORT`.
 
-Vercel builds fail intentionally when `BACKEND_API_URL` is absent or not an HTTPS origin. A successful static build does not verify the remote Java API, MySQL connectivity, authentication cookies, CORS/origin allowlisting, or external integrations; those must be tested after the backend host and domains are configured. The root Dockerfile is for the existing Python backend and must not be selected as the Java Vercel deployment.
+Before deploying, add the Java service's environment variables in the Vercel project settings. Required production values include `ENVIRONMENT=production`, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, a unique 32+-byte `SECRET_KEY`, `CORS_ORIGINS` set to the exact HTTPS frontend origin, and `ALLOWED_HOSTS` containing that origin's hostname. Keep `COOKIE_SECURE=true`. Set `UDYAM_SEED_ON_STARTUP=true` to initialize catalog and scheme data in a newly migrated database, and leave `UDYAM_DEMO_USER_SEED_ON_STARTUP=false` in production. The fixed demo account is for local development only. Gemini is optional; set `GEMINI_API_KEY` only if the assistant is enabled.
+
+Use a persistent MySQL provider; Vercel containers do not provide persistent database storage. Preview deployments have distinct Vercel origins, so authentication/origin validation requires explicitly allowlisting each preview origin or testing production on a stable custom domain. A successful build alone does not verify MySQL access, schema migration, cookie/auth behavior, or external integrations; verify the deployment logs and health endpoint after configuring the database and secrets.
 
 ## Udyam Times updates
 

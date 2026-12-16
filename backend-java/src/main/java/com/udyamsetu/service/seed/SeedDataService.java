@@ -36,7 +36,9 @@ public class SeedDataService implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) throws Exception {
         if(!config.seedOnStartup())return;
-        seedDemoUser();
+        if (config.demoUserSeedOnStartup()) {
+            seedDemoUser();
+        }
         seedCatalog();
         seedSchemes();
     }

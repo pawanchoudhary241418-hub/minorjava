@@ -35,6 +35,7 @@ public class UdyamProperties {
     private int assistantMaxOutputTokens = 2048;
     private boolean cookieSecure = true;
     private boolean seedOnStartup = true;
+    private boolean demoUserSeedOnStartup = false;
     private boolean serveFrontend = false;
     private String frontendRoot = "..";
 
@@ -154,6 +155,8 @@ public class UdyamProperties {
     public void setCookieSecure(boolean cookieSecure) { this.cookieSecure = cookieSecure; }
     public boolean isSeedOnStartup() { return seedOnStartup; }
     public void setSeedOnStartup(boolean seedOnStartup) { this.seedOnStartup = seedOnStartup; }
+    public boolean isDemoUserSeedOnStartup() { return demoUserSeedOnStartup; }
+    public void setDemoUserSeedOnStartup(boolean demoUserSeedOnStartup) { this.demoUserSeedOnStartup = demoUserSeedOnStartup; }
     public boolean isServeFrontend() { return serveFrontend; }
     public void setServeFrontend(boolean serveFrontend) { this.serveFrontend = serveFrontend; }
     public String getFrontendRoot() { return frontendRoot; }
