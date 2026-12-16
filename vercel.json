@@ -3,7 +3,7 @@
   "services": {
     "app": {
       "root": ".",
-      "framework": null,
+      "framework": "other",
       "buildCommand": "npm run build:vercel",
       "outputDirectory": "dist",
       "rewrites": [
